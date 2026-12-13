@@ -1,6 +1,6 @@
 "use client"
 import { useEffect, useState } from 'react';
-import styles from '@/app/admin/_styles/form.module.css';
+import styles from '@/app/_styles/form.module.css';
 import type { AdminCategoriesIndexResponse } from '@/app/api/admin/categories/route';
 
 type Props = {

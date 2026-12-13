@@ -1,5 +1,5 @@
 "use client"
-import styles from '@/app/admin/_styles/form.module.css';
+import styles from '@/app/_styles/form.module.css';
 
 type Props = {
   name: string;

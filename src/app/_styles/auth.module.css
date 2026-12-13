@@ -1,0 +1,8 @@
+.login{
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.login .item{
+  align-items: center;
+}

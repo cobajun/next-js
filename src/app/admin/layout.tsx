@@ -1,7 +1,10 @@
+"use client"
 import styles from './layout.module.css';
 import Link from 'next/link';
+import { useRouteGuard } from '@/app/admin/_hooks/useRouteGuard'
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
+  useRouteGuard()
   return (
     <>
       <nav className={styles.adminsnav}>

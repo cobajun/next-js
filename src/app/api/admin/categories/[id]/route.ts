@@ -1,5 +1,6 @@
 import { prisma } from '@/app/_libs/prisma';
 import { NextRequest, NextResponse } from 'next/server'
+import { supabase } from '@/app/_libs/supabase';
 
 export type AdminCategoryShowResponse = {
   category: {
@@ -10,8 +11,14 @@ export type AdminCategoryShowResponse = {
   }
 }
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
   const { id } = await params;
+  
   try {
     const category = await prisma.category.findUnique({
       where: {
@@ -36,7 +43,13 @@ export type AdminUpdateCategoryRequest = {
 };
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
   const { id } = await params;
+
   try {
     const body: AdminUpdateCategoryRequest = await request.json();
     const { name } = body;
@@ -59,8 +72,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 }
 
 
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
   const { id } = await params;
+
   try {
     const category = await prisma.category.findUnique({
       where: {

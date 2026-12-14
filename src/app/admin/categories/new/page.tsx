@@ -1,17 +1,18 @@
-"use client"
+"use client";
 import { CategoryForm } from '@/app/admin/categories/_components/CategoryForm';
 import type { AdminCreateCategoryRequest } from '@/app/api/admin/categories/route';
 import { useState } from 'react';
+import { useSupabaseSession } from '@/app/_hooks/useSupabaseSession';
 
 type Errors = {
   [key: string]: string;
-}
-
+};
 
 export default function CreateCategory() {
   const [name, setName] = useState<string>('');
   const [errors, setErrors] = useState<Errors>({});
   const [isSubmit, setIsSubmit] = useState<boolean>(false);
+  const { token } = useSupabaseSession();
 
   const validate = () => {
     const validateErrs: Errors = {};
@@ -21,26 +22,28 @@ export default function CreateCategory() {
     }
     setErrors(validateErrs);
     return Object.keys(validateErrs).length === 0;
-  }
+  };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!token) return;
     const isValid = validate();
-    
+
     if (!isValid) return;
-    
+
     setIsSubmit(true);
     try {
       const body: AdminCreateCategoryRequest = { name };
       const res = await fetch("/api/admin/categories", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          Authorization: token,
         },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
-          throw new Error('作成に失敗しました。時間をおいて再度お試しください。');
+        throw new Error('作成に失敗しました。時間をおいて再度お試しください。');
       }
       alert('カテゴリを作成しました！');
       setName('');
@@ -51,7 +54,6 @@ export default function CreateCategory() {
       setIsSubmit(false);
     }
   };
-
 
   return (
     <>
@@ -66,4 +68,4 @@ export default function CreateCategory() {
       />
     </>
   );
-};
+}

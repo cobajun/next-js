@@ -1,5 +1,6 @@
 import { prisma } from '@/app/_libs/prisma';
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server';
+import { supabase } from '@/app/_libs/supabase';
 
 export type AdminPostShowResponse = {
   post: {
@@ -13,12 +14,18 @@ export type AdminPostShowResponse = {
       category: {
         id: number;
         name: string;
-      }
-    }[]
-  }
-}
+      };
+    }[];
+  };
+};
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
+
   const { id } = await params;
   try {
     const post = await prisma.post.findUnique({
@@ -32,10 +39,10 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
               select: {
                 id: true,
                 name: true,
-              }
-            }
-          }
-        }
+              },
+            },
+          },
+        },
       },
     });
     if (!post) {
@@ -44,7 +51,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json<AdminPostShowResponse>({ post }, { status: 200 });
   } catch (error) {
     if (error instanceof Error) {
-      console.error(error.message)
+      console.error(error.message);
     }
     return NextResponse.json({ message: '記事の取得に失敗しました。' }, { status: 400 });
   }
@@ -60,6 +67,12 @@ export type AdminUpdatePostRequest = {
 };
 
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
+
   const { id } = await params;
   try {
     const body: AdminUpdatePostRequest = await request.json();
@@ -78,18 +91,23 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         },
       },
     });
-    
+
     return NextResponse.json({ id: post.id }, { status: 200 });
   } catch (error) {
     if (error instanceof Error) {
-      console.error(error.message)
+      console.error(error.message);
     }
     return NextResponse.json({ message: '記事の更新に失敗しました。' }, { status: 400 });
   }
 }
 
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
 
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   try {
     const post = await prisma.post.findUnique({
@@ -108,7 +126,7 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
     return NextResponse.json({ message: '記事が削除されました。' }, { status: 200 });
   } catch (error) {
     if (error instanceof Error) {
-      console.error(error.message)
+      console.error(error.message);
     }
     return NextResponse.json({ message: '記事の削除に失敗しました。' }, { status: 400 });
   }

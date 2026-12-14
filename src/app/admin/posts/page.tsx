@@ -1,19 +1,26 @@
-"use client"
+"use client";
 import styles from '@/app/admin/_styles/list.module.css';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { AdminPostsIndexResponse } from '@/app/api/admin/posts/route';
 import Image from 'next/image';
+import { useSupabaseSession } from '@/app/_hooks/useSupabaseSession';
 
 export default function AdminPostsIndex() {
-  const [posts, setPosts] = useState<AdminPostsIndexResponse['posts']>([])
+  const [posts, setPosts] = useState<AdminPostsIndexResponse['posts']>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  
- useEffect(() => {
-     const getData = async () => {
+  const { token } = useSupabaseSession();
+
+  useEffect(() => {
+    if (!token) return;
+    const getData = async () => {
       try {
-        const res = await fetch('/api/admin/posts');
+        const res = await fetch('/api/admin/posts', {
+          headers: {
+            Authorization: token,
+          },
+        });
         if (!res.ok) {
           throw new Error('データの取得に失敗しました。');
         }
@@ -26,21 +33,20 @@ export default function AdminPostsIndex() {
       }
     };
     getData();
-  }, []);
+  }, [token]);
 
   if (isLoading) {
-    return <p>読み込み中...</p>
+    return <p>読み込み中...</p>;
   }
 
   if (error) {
-    return <p>{error}</p>
+    return <p>{error}</p>;
   }
 
-   if (posts.length === 0) {
-    return <p>記事が見つかりませんでした。</p>
-   }
-  
-  
+  if (posts.length === 0) {
+    return <p>記事が見つかりませんでした。</p>;
+  }
+
   return (
     <>
       <h1 className="pagetitle">管理画面：記事一覧</h1>
@@ -58,7 +64,7 @@ export default function AdminPostsIndex() {
                       ))}
                     </ul>
                     <p className={styles.title}>{post.title}</p>
-                    
+
                     <div className={styles.excerpt}>{post.content}</div>
                     <p className={styles.date}>created：{new Date(post.createdAt).toLocaleDateString('ja-JP')}　updated：{new Date(post.updatedAt).toLocaleDateString('ja-JP')}</p>
                 </div>
@@ -69,4 +75,4 @@ export default function AdminPostsIndex() {
       </section>
     </>
   );
-};
+}

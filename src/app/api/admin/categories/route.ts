@@ -1,5 +1,6 @@
 import { prisma } from '@/app/_libs/prisma';
 import {  NextRequest, NextResponse } from 'next/server'
+import { supabase } from '@/app/_libs/supabase';
 
 export type AdminCategoriesIndexResponse = {
   categories: {
@@ -10,7 +11,13 @@ export type AdminCategoriesIndexResponse = {
   }[]
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
+
   try {
     const categories = await prisma.category.findMany({
       orderBy: {
@@ -31,6 +38,12 @@ export type AdminCreateCategoryRequest = {
 };
 
 export async function POST(request: NextRequest) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
+
   try {
     const body: AdminCreateCategoryRequest = await request.json();
     const { name } = body;

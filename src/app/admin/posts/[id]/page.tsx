@@ -1,12 +1,13 @@
-"use client"
+"use client";
 import { useEffect, useState } from 'react';
 import type { AdminPostShowResponse, AdminUpdatePostRequest } from '@/app/api/admin/posts/[id]/route';
 import { useParams, useRouter } from 'next/navigation';
 import { PostForm } from '../_components/PostForm';
+import { useSupabaseSession } from '@/app/_hooks/useSupabaseSession';
 
 type Errors = {
   [key: string]: string;
-}
+};
 
 export default function ModifyPost() {
   const { id } = useParams();
@@ -17,11 +18,17 @@ export default function ModifyPost() {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [isSubmit, setIsSubmit] = useState<boolean>(false);
+  const { token } = useSupabaseSession();
 
   useEffect(() => {
+    if (!token) return;
     const getPost = async () => {
       try {
-        const res = await fetch(`/api/admin/posts/${id}`);
+        const res = await fetch(`/api/admin/posts/${id}`, {
+          headers: {
+            Authorization: token,
+          },
+        });
         if (!res.ok) {
           throw new Error('記事の取得に失敗しました。');
         }
@@ -35,7 +42,7 @@ export default function ModifyPost() {
       }
     };
     getPost();
-  }, [id]);
+  }, [id, token]);
 
   const validate = () => {
     const validateErrs: Errors = {};
@@ -57,14 +64,17 @@ export default function ModifyPost() {
 
     setErrors(validateErrs);
     return Object.keys(validateErrs).length === 0;
-  }
+  };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (!token) return;
+
     const isValid = validate();
-    
+
     if (!isValid) return;
-    
+
     setIsSubmit(true);
     try {
       const body: AdminUpdatePostRequest = {
@@ -76,12 +86,13 @@ export default function ModifyPost() {
       const res = await fetch(`/api/admin/posts/${id}`, {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          Authorization: token,
         },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
-          throw new Error('更新に失敗しました。時間をおいて再度お試しください。');
+        throw new Error('更新に失敗しました。時間をおいて再度お試しください。');
       }
       alert('記事を更新しました！');
       setErrors({});
@@ -93,15 +104,19 @@ export default function ModifyPost() {
   };
 
   const handleDelete = async () => {
+    if (!token) return;
     if (!confirm('本当に削除しますか？')) return;
 
     setIsSubmit(true);
     try {
       const res = await fetch(`/api/admin/posts/${id}`, {
         method: "DELETE",
+        headers: {
+          Authorization: token,
+        },
       });
       if (!res.ok) {
-          throw new Error('削除に失敗しました。時間をおいて再度お試しください。');
+        throw new Error('削除に失敗しました。時間をおいて再度お試しください。');
       }
       alert('記事を削除しました！');
       router.push('/admin/posts');
@@ -111,7 +126,6 @@ export default function ModifyPost() {
       setIsSubmit(false);
     }
   };
-
 
   return (
     <>

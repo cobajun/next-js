@@ -1,18 +1,25 @@
-"use client"
+"use client";
 import styles from '@/app/admin/_styles/list.module.css';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { AdminCategoriesIndexResponse } from '@/app/api/admin/categories/route';
+import { useSupabaseSession } from '@/app/_hooks/useSupabaseSession';
 
 export default function AdminCategoriesIndex() {
-  const [categories, setCategories] = useState<AdminCategoriesIndexResponse['categories']>([])
+  const [categories, setCategories] = useState<AdminCategoriesIndexResponse['categories']>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  
- useEffect(() => {
-     const getData = async () => {
+  const { token } = useSupabaseSession();
+
+  useEffect(() => {
+    if (!token) return;
+    const getData = async () => {
       try {
-        const res = await fetch('/api/admin/categories');
+        const res = await fetch('/api/admin/categories', {
+          headers: {
+            Authorization: token,
+          },
+        });
         if (!res.ok) {
           throw new Error('データの取得に失敗しました。');
         }
@@ -25,21 +32,20 @@ export default function AdminCategoriesIndex() {
       }
     };
     getData();
-  }, []);
+  }, [token]);
 
   if (isLoading) {
-    return <p>読み込み中...</p>
+    return <p>読み込み中...</p>;
   }
 
   if (error) {
-    return <p>{error}</p>
+    return <p>{error}</p>;
   }
 
-   if (categories.length === 0) {
-    return <p>カテゴリが見つかりませんでした。</p>
-   }
-  
-  
+  if (categories.length === 0) {
+    return <p>カテゴリが見つかりませんでした。</p>;
+  }
+
   return (
     <>
       <h1 className="pagetitle">管理画面：カテゴリ一覧</h1>
@@ -57,4 +63,4 @@ export default function AdminCategoriesIndex() {
       </section>
     </>
   );
-};
+}

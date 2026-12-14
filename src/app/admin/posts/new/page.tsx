@@ -1,12 +1,12 @@
-"use client"
+"use client";
 import { PostForm } from '@/app/admin/posts/_components/PostForm';
 import { useState } from 'react';
 import type { AdminCreatePostRequest } from '@/app/api/admin/posts/route';
+import { useSupabaseSession } from '@/app/_hooks/useSupabaseSession';
 
 type Errors = {
   [key: string]: string;
-}
-
+};
 
 export default function CreatePost() {
   const [title, setTitle] = useState<string>('');
@@ -15,6 +15,7 @@ export default function CreatePost() {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>([]);
   const [errors, setErrors] = useState<Errors>({});
   const [isSubmit, setIsSubmit] = useState<boolean>(false);
+  const { token } = useSupabaseSession();
 
   const validate = () => {
     const validateErrs: Errors = {};
@@ -36,14 +37,17 @@ export default function CreatePost() {
 
     setErrors(validateErrs);
     return Object.keys(validateErrs).length === 0;
-  }
+  };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (!token) return;
+
     const isValid = validate();
-    
+
     if (!isValid) return;
-    
+
     setIsSubmit(true);
     try {
       const body: AdminCreatePostRequest = {
@@ -55,18 +59,19 @@ export default function CreatePost() {
       const res = await fetch("/api/admin/posts", {
         method: "POST",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          Authorization: token,
         },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
-          throw new Error('作成に失敗しました。時間をおいて再度お試しください。');
+        throw new Error('作成に失敗しました。時間をおいて再度お試しください。');
       }
       alert('記事を作成しました！');
       setTitle('');
       setThumbnailUrl('');
       setContent('');
-      setSelectedCategoryIds([])
+      setSelectedCategoryIds([]);
       setErrors({});
     } catch {
       alert('作成に失敗しました。時間をおいて再度お試しください。');
@@ -74,7 +79,6 @@ export default function CreatePost() {
       setIsSubmit(false);
     }
   };
-
 
   return (
     <>
@@ -95,4 +99,4 @@ export default function CreatePost() {
       />
     </>
   );
-};
+}

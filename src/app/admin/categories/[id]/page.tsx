@@ -1,13 +1,13 @@
-"use client"
+"use client";
 import { CategoryForm } from '@/app/admin/categories/_components/CategoryForm';
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import type { AdminCategoryShowResponse, AdminUpdateCategoryRequest } from '@/app/api/admin/categories/[id]/route';
+import { useSupabaseSession } from '@/app/_hooks/useSupabaseSession';
 
 type Errors = {
   [key: string]: string;
-}
-
+};
 
 export default function ModifyCategory() {
   const { id } = useParams();
@@ -15,11 +15,17 @@ export default function ModifyCategory() {
   const [name, setName] = useState<string>('');
   const [errors, setErrors] = useState<Errors>({});
   const [isSubmit, setIsSubmit] = useState<boolean>(false);
+  const { token } = useSupabaseSession();
 
   useEffect(() => {
+    if (!token) return;
     const getCategory = async () => {
       try {
-        const res = await fetch(`/api/admin/categories/${id}`);
+        const res = await fetch(`/api/admin/categories/${id}`, {
+          headers: {
+            Authorization: token,
+          },
+        });
         if (!res.ok) {
           throw new Error('カテゴリの取得に失敗しました。');
         }
@@ -30,7 +36,7 @@ export default function ModifyCategory() {
       }
     };
     getCategory();
-  }, [id]);
+  }, [id, token]);
 
   const validate = () => {
     const validateErrs: Errors = {};
@@ -40,26 +46,28 @@ export default function ModifyCategory() {
     }
     setErrors(validateErrs);
     return Object.keys(validateErrs).length === 0;
-  }
+  };
 
   const handleSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!token) return;
     const isValid = validate();
-    
+
     if (!isValid) return;
-    
+
     setIsSubmit(true);
     try {
       const body: AdminUpdateCategoryRequest = { name };
       const res = await fetch(`/api/admin/categories/${id}`, {
         method: "PUT",
         headers: {
-          "Content-Type": "application/json"
+          "Content-Type": "application/json",
+          Authorization: token,
         },
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
       });
       if (!res.ok) {
-          throw new Error('更新に失敗しました。時間をおいて再度お試しください。');
+        throw new Error('更新に失敗しました。時間をおいて再度お試しください。');
       }
       alert('カテゴリを更新しました！');
       setErrors({});
@@ -71,15 +79,19 @@ export default function ModifyCategory() {
   };
 
   const handleDelete = async () => {
+    if (!token) return;
     if (!confirm('本当に削除しますか？')) return;
 
     setIsSubmit(true);
     try {
       const res = await fetch(`/api/admin/categories/${id}`, {
         method: "DELETE",
+        headers: {
+          Authorization: token,
+        },
       });
       if (!res.ok) {
-          throw new Error('削除に失敗しました。時間をおいて再度お試しください。');
+        throw new Error('削除に失敗しました。時間をおいて再度お試しください。');
       }
       alert('カテゴリを削除しました！');
       router.push('/admin/categories');
@@ -89,7 +101,6 @@ export default function ModifyCategory() {
       setIsSubmit(false);
     }
   };
-
 
   return (
     <>
@@ -105,4 +116,4 @@ export default function ModifyCategory() {
       />
     </>
   );
-};
+}

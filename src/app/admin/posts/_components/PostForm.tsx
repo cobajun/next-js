@@ -1,7 +1,8 @@
-"use client"
+"use client";
 import { useEffect, useState } from 'react';
 import styles from '@/app/_styles/form.module.css';
 import type { AdminCategoriesIndexResponse } from '@/app/api/admin/categories/route';
+import { useSupabaseSession } from '@/app/_hooks/useSupabaseSession';
 
 type Props = {
   title: string;
@@ -17,14 +18,21 @@ type Props = {
   handleSubmit: (e: React.SyntheticEvent<HTMLFormElement>) => void;
   handleDelete?: () => void;
   submitLabel: string;
-}
+};
 
 export const PostForm = ({title, setTitle, thumbnailUrl, setThumbnailUrl, content, setContent, selectedCategoryIds, setSelectedCategoryIds, errors, isSubmit, handleSubmit, handleDelete, submitLabel}: Props) => {
   const [categories, setCategories] = useState<AdminCategoriesIndexResponse['categories']>([]);
+  const { token } = useSupabaseSession();
+
   useEffect(() => {
+    if (!token) return;
     const getCategories = async () => {
       try {
-        const res = await fetch("/api/admin/categories");
+        const res = await fetch("/api/admin/categories", {
+          headers: {
+            Authorization: token,
+          },
+        });
         if (!res.ok) {
           throw new Error('カテゴリの取得に失敗しました。');
         }
@@ -35,8 +43,8 @@ export const PostForm = ({title, setTitle, thumbnailUrl, setThumbnailUrl, conten
       }
     };
     getCategories();
-  }, []);
-  
+  }, [token]);
+
   return (
     <section className={styles.form}>
       <form onSubmit={handleSubmit}>
@@ -54,7 +62,7 @@ export const PostForm = ({title, setTitle, thumbnailUrl, setThumbnailUrl, conten
             {errors.thumbnailUrl && <p className={styles.error}>{errors.thumbnailUrl}</p>}
           </div>
         </div>
-        
+
         <div className={styles.item}>
           <label htmlFor="content" className={styles.label}>内容</label>
           <div>
@@ -102,4 +110,4 @@ export const PostForm = ({title, setTitle, thumbnailUrl, setThumbnailUrl, conten
       </form>
     </section>
   );
-}
+};

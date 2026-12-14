@@ -1,5 +1,6 @@
 import { prisma } from '@/app/_libs/prisma';
-import {  NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server';
+import { supabase } from '@/app/_libs/supabase';
 
 export type AdminPostsIndexResponse = {
   posts: {
@@ -13,12 +14,18 @@ export type AdminPostsIndexResponse = {
       category: {
         id: number;
         name: string;
-      }
-    }[]
-  }[]
-}
+      };
+    }[];
+  }[];
+};
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
+
   try {
     const posts = await prisma.post.findMany({
       include: {
@@ -28,10 +35,10 @@ export async function GET() {
               select: {
                 id: true,
                 name: true,
-              }
-            }
-          }
-        }
+              },
+            },
+          },
+        },
       },
       orderBy: {
         createdAt: 'desc',
@@ -40,7 +47,7 @@ export async function GET() {
     return NextResponse.json<AdminPostsIndexResponse>({ posts }, { status: 200 });
   } catch (error) {
     if (error instanceof Error) {
-      console.error(error.message)
+      console.error(error.message);
     }
     return NextResponse.json({ message: '記事の取得に失敗しました。' }, { status: 400 });
   }
@@ -56,6 +63,12 @@ export type AdminCreatePostRequest = {
 };
 
 export async function POST(request: NextRequest) {
+  const token = request.headers.get('Authorization') ?? '';
+  const { error } = await supabase.auth.getUser(token);
+  if (error) {
+    return NextResponse.json({ message: error.message }, { status: 401 });
+  }
+
   try {
     const body: AdminCreatePostRequest = await request.json();
     const { title, content, thumbnailUrl, categories } = body;
@@ -72,7 +85,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ id: post.id }, { status: 200 });
   } catch (error) {
     if (error instanceof Error) {
-      console.error(error.message)
+      console.error(error.message);
     }
     return NextResponse.json({ message: '記事の作成に失敗しました。' }, { status: 400 });
   }
